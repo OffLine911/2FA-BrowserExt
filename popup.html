@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2FA Authenticator</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- PIN Lock Screen -->
+    <div id="view-lock" class="lock-screen">
+      <div class="lock-content">
+        <svg class="lock-icon" width="40" height="40" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
+        </svg>
+        <h2 id="lock-title">Enter PIN</h2>
+        <p id="lock-subtitle" class="lock-sub">Enter your PIN to unlock</p>
+        <div class="pin-dots" id="pin-dots">
+          <span class="pin-dot"></span><span class="pin-dot"></span>
+          <span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <div class="pin-pad">
+          <button class="pin-key" data-key="1">1</button>
+          <button class="pin-key" data-key="2">2</button>
+          <button class="pin-key" data-key="3">3</button>
+          <button class="pin-key" data-key="4">4</button>
+          <button class="pin-key" data-key="5">5</button>
+          <button class="pin-key" data-key="6">6</button>
+          <button class="pin-key" data-key="7">7</button>
+          <button class="pin-key" data-key="8">8</button>
+          <button class="pin-key" data-key="9">9</button>
+          <button class="pin-key" data-key="clear">✕</button>
+          <button class="pin-key" data-key="0">0</button>
+          <button class="pin-key pin-key-go" data-key="submit">→</button>
+        </div>
+        <div id="lock-error" class="lock-error hidden"></div>
+      </div>
+    </div>
+
+    <!-- Header (hidden until unlocked) -->
+    <header class="header hidden" id="main-header">
+      <div class="header-left">
+        <svg class="logo" width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
+        </svg>
+        <h1>2FA Authenticator</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-add" class="btn-icon" title="Add account">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <line x1="10" y1="4" x2="10" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="4" y1="10" x2="16" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="btn-menu" class="btn-icon" title="Menu">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <circle cx="10" cy="4" r="1.5" fill="currentColor"/>
+            <circle cx="10" cy="10" r="1.5" fill="currentColor"/>
+            <circle cx="10" cy="16" r="1.5" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      <!-- Dropdown Menu -->
+      <div id="dropdown-menu" class="dropdown hidden">
+        <button class="dropdown-item" id="menu-export">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M10 3v10M6 9l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 14v2a2 2 0 002 2h10a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Export Accounts
+        </button>
+        <button class="dropdown-item" id="menu-export-encrypted">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6a3 3 0 016 0v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Export Encrypted
+        </button>
+        <button class="dropdown-item" id="menu-change-pin">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Change PIN
+        </button>
+        <button class="dropdown-item dropdown-danger" id="menu-lock">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6a3 3 0 016 0v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Lock Now
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div id="search-bar" class="search-bar hidden">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+        <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+        <line x1="13" y1="13" x2="17" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <input type="text" id="search-input" placeholder="Search accounts…">
+    </div>
+
+    <!-- Accounts List View -->
+    <div id="view-list" class="hidden">
+      <div id="accounts-list" class="accounts-list"></div>
+      <div id="empty-state" class="empty-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" opacity="0.4">
+          <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
+        </svg>
+        <p>No accounts yet</p>
+        <p class="sub">Click <strong>+</strong> to add your first 2FA account</p>
+      </div>
+    </div>
+
+    <!-- Add Account View -->
+    <div id="view-add" class="view hidden">
+      <div class="view-header">
+        <button id="btn-back" class="btn-icon" title="Back">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <polyline points="12,4 6,10 12,16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <h2>Add Account</h2>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="qr">QR Code</button>
+        <button class="tab" data-tab="manual">Manual</button>
+        <button class="tab" data-tab="import">Import</button>
+      </div>
+
+      <!-- QR Scanner Tab -->
+      <div id="tab-qr" class="tab-content">
+        <div class="qr-section">
+          <button id="btn-scan-tab" class="scan-tab-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Scan QR from current tab
+          </button>
+          <div class="divider"><span>or upload image</span></div>
+          <label class="upload-area" id="upload-area">
+            <input type="file" id="qr-file" accept="image/*" hidden>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" opacity="0.5">
+              <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            <span>Click to upload QR image</span>
+            <span class="sub">or drag and drop</span>
+          </label>
+          <div id="qr-status" class="status hidden"></div>
+        </div>
+      </div>
+
+      <!-- Manual Entry Tab -->
+      <div id="tab-manual" class="tab-content hidden">
+        <form id="form-manual" class="form">
+          <div class="form-group">
+            <label for="input-issuer">Service name</label>
+            <input type="text" id="input-issuer" placeholder="e.g. Google, GitHub" required>
+          </div>
+          <div class="form-group">
+            <label for="input-account">Account / Email</label>
+            <input type="text" id="input-account" placeholder="e.g. user@example.com">
+          </div>
+          <div class="form-group">
+            <label for="input-secret">Secret key</label>
+            <input type="text" id="input-secret" placeholder="e.g. JBSWY3DPEHPK3PXP" required>
+          </div>
+          <button type="submit" class="btn-primary">Add Account</button>
+        </form>
+      </div>
+
+      <!-- Import Tab -->
+      <div id="tab-import" class="tab-content hidden">
+        <div class="form">
+          <p class="hint" style="margin-bottom: 12px">Paste exported JSON or encrypted backup.<br>Format: <code>[["Issuer","SECRET"], ...]</code></p>
+          <div class="form-group">
+            <label for="input-import">JSON data</label>
+            <textarea id="input-import" rows="5" placeholder='[["GitHub","PLXK7VHZFKWZI7GU"]]' required></textarea>
+          </div>
+          <button type="button" id="btn-import" class="btn-primary">Import Accounts</button>
+          <div id="import-status" class="status hidden" style="margin-top: 12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Account View -->
+    <div id="view-edit" class="view hidden">
+      <div class="view-header">
+        <button id="btn-back-edit" class="btn-icon" title="Back">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <polyline points="12,4 6,10 12,16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <h2>Edit Account</h2>
+      </div>
+      <form id="form-edit" class="form">
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+          <label for="edit-issuer">Service name</label>
+          <input type="text" id="edit-issuer" required>
+        </div>
+        <div class="form-group">
+          <label for="edit-account">Account / Email</label>
+          <input type="text" id="edit-account">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" id="btn-delete" class="btn-danger">Delete</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Change PIN View -->
+    <div id="view-change-pin" class="view hidden">
+      <div class="view-header">
+        <button id="btn-back-pin" class="btn-icon" title="Back">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <polyline points="12,4 6,10 12,16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <h2>Change PIN</h2>
+      </div>
+      <form id="form-change-pin" class="form">
+        <div class="form-group">
+          <label for="pin-current">Current PIN</label>
+          <input type="password" id="pin-current" maxlength="8" placeholder="••••" required>
+        </div>
+        <div class="form-group">
+          <label for="pin-new">New PIN (4-8 digits)</label>
+          <input type="password" id="pin-new" maxlength="8" placeholder="••••" required>
+        </div>
+        <div class="form-group">
+          <label for="pin-confirm">Confirm new PIN</label>
+          <input type="password" id="pin-confirm" maxlength="8" placeholder="••••" required>
+        </div>
+        <button type="submit" class="btn-primary">Update PIN</button>
+        <div id="pin-change-status" class="status hidden" style="margin-top: 12px"></div>
+      </form>
+    </div>
+
+  </div>
+
+  <script src="lib/jsQR.js"></script>
+  <script src="lib/jsOTP.js"></script>
+  <script src="lib/qr-scanner.js"></script>
+  <script src="lib/crypto.js"></script>
+  <script src="lib/services.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
