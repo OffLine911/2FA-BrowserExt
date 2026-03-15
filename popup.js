@@ -236,7 +236,6 @@
 
     if (view === viewList) {
       btnAdd.parentElement.style.display = '';
-      renderAccounts();
       startUpdating();
     } else {
       stopUpdating();
@@ -638,7 +637,7 @@
     const circumference = 2 * Math.PI * 10;
     const dashOffset = circumference * (1 - remaining / period);
 
-    accountsList.innerHTML = '';
+    const fragment = document.createDocumentFragment();
     
     // Safely create elements to avoid innerHTML parsing of user input
     for (const acc of filtered) {
@@ -724,8 +723,11 @@
         card.appendChild(top);
         card.appendChild(bottom);
 
-        accountsList.appendChild(card);
+        fragment.appendChild(card);
     }
+
+    accountsList.innerHTML = '';
+    accountsList.appendChild(fragment);
 
     setupDragListeners();
   }
